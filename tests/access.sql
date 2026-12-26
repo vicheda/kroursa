@@ -216,3 +216,21 @@ select check_that(book_data(:'b')->'layout'->'pages'->0->'elements'->0->>'text'=
 set test.uid='00000000-0000-0000-0000-000000000002';
 delete from comments where id=:'fc';
 select check_that(not album_feed(:'b','')::text like '%edited on the album%','author can delete');
+
+-- Renaming and deleting: organizer only
+set test.uid='00000000-0000-0000-0000-000000000002';
+select denied(format('select rename_album(%L,%L)',:'b','taken over'));
+select denied(format('select delete_album(%L)',:'b'));
+set test.uid='';
+select denied(format('select delete_album(%L)',:'b'));
+set test.uid='00000000-0000-0000-0000-000000000001';
+select denied(format('select rename_album(%L,%L)',:'b','   '));
+select save_pages(:'b',jsonb_build_object('pages',jsonb_build_array(
+  jsonb_build_object('title',book_data(:'b')->>'title'),
+  jsonb_build_object('elements',jsonb_build_array(jsonb_build_object('type','title','text','my own heading'))))));
+select rename_album(:'b',' Renamed ');
+select check_that(book_data(:'b')->>'title'='Renamed','album renamed');
+select check_that(book_data(:'b')->'layout'->'pages'->0->>'title'='Renamed','cover renamed');
+select check_that(book_data(:'b')->'layout'->'pages'->1->'elements'->0->>'text'='my own heading','own heading kept');
+select delete_album(:'b');
+select denied(format('select book_data(%L)',:'b'));

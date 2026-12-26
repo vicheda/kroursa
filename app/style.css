@@ -61,10 +61,20 @@ label{display:block;font-weight:600;margin:.5rem 0}
 .hero{text-align:center;padding:1.5rem 0 .5rem}
 .hero p{color:var(--soft);max-width:30rem;margin:auto;font-size:1.1rem}
 .shelf{display:flex;flex-wrap:wrap;gap:1rem;list-style:none;padding:0}
-.cover{display:flex;align-items:center;justify-content:center;width:9.5rem;aspect-ratio:1;padding:.9rem;background:var(--accent);color:#fff;text-align:center;text-decoration:none;font-family:var(--display);font-size:1.15rem;line-height:1.2;box-shadow:inset 10px 0 12px -10px rgba(0,0,0,.6),var(--shadow);overflow:hidden;overflow-wrap:anywhere;transition:transform .2s}
-.cover:hover{transform:translateY(-3px) rotate(-1deg)}
+.cover{display:flex;align-items:center;justify-content:center;width:9.5rem;aspect-ratio:1;padding:.9rem;background:var(--accent);color:#fff;text-align:center;text-decoration:none;font-family:var(--display);font-size:1.15rem;line-height:1.2;box-shadow:inset 10px 0 12px -10px rgba(0,0,0,.6),var(--shadow);overflow:hidden;overflow-wrap:anywhere}
+.shelf li{position:relative;transition:transform .2s}
+.shelf li:hover{transform:translateY(-3px) rotate(-1deg)}
 .shelf li:nth-child(3n+2) .cover{background:var(--orange);color:var(--ink)}
 .shelf li:nth-child(3n) .cover{background:var(--ink)}
+.shelf li .cover.new{background:#fff;color:var(--accent);border:2px dashed var(--line-strong);box-shadow:none;font-size:3rem;font-weight:400}
+.shelf li .cover.new:hover{background:#f2f2f2;border-color:var(--accent)}
+.manage{position:absolute;top:.25rem;right:.25rem;display:flex;gap:.25rem}
+.manage button{width:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink)}
+.manage button:hover:not(:disabled){background:#fff;color:var(--accent)}
+.manage svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modal{width:min(30rem,calc(100vw - 2rem));padding:1.25rem;background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+.modal::backdrop{background:rgba(30,22,16,.6)}
+.modal .wide{margin-top:.5rem}
 
 /* Album: phone first */
 .albumhead{text-align:center}
