@@ -255,3 +255,5 @@ details[open] summary::before{content:"▾"}
   .side .next div{flex-direction:column}
   .side .button{width:100%}
 }
+.modal .people{list-style:none;padding:0;margin:0 0 .5rem}
+.people li{display:flex;gap:.5rem;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}

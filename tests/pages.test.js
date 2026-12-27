@@ -1,3 +1,4 @@
+import { renderPage } from "../lib/render.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { captionHeight, makeLayout, TRIM } from "../lib/layout.js";
@@ -204,4 +205,11 @@ test("new layouts use the chosen size", () => {
   assert.deepEqual([l.width, l.height], [11, 8.5]);
   for (const e of l.pages.flatMap(p => p.elements)) assert.ok(e.x + e.w <= 11 - 0.375 + 1e-9 && e.y + e.h <= 8.5 - 0.375 + 1e-9);
   assert.throws(() => makeLayout({ title: "T", photos: [] }, { width: 99 }), RangeError);
+});
+
+test("captions show only their words unless the book asks for names", () => {
+  const book = normalize(auto()), page = book.pages[1];
+  const html = layout => renderPage(layout, page, () => "");
+  assert.ok(html(book).includes("hello") && !html(book).includes("Fran"));
+  assert.ok(html({ ...book, names: true }).includes("<b>Fran</b> hello"));
 });

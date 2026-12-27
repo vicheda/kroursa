@@ -108,7 +108,9 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
     change({ ...layout, pages }); show(to);
   };
   const onPage = new Set(layout.pages.flatMap((p: any) => p.elements.map((e: any) => e.photo ?? e.comment)));
-  const spare = photos.flatMap(p => p.captions).filter((c: any) => !onPage.has(c.id));
+  // Only comments on the photos of this page, and not already placed somewhere.
+  const here = new Set(page.elements.map((e: any) => e.photo).filter(Boolean));
+  const spare = photos.filter(p => here.has(p.id)).flatMap(p => p.captions).filter((c: any) => !onPage.has(c.id));
   const all = spreads(layout.pages.length); // the strip below still shows facing pages together
 
   // The page being edited, with a handle over each object.
@@ -156,9 +158,11 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
       <button className="ghost" onClick={() => add({ type: "text", text: "Your text", x: (size.w - 4) / 2, y: size.h * 0.47, w: 4, h: 0.5, fit: true })}>Add text</button>
       {page.day && !page.elements.some((e: any) => e.type === "date") &&
         <button className="ghost" onClick={() => add({ type: "date", text: page.day, x: layout.margin, y: layout.margin, w: size.w - 2 * layout.margin, h: 0.25, fontSize: 11 })}>Add date</button>}
-      {spare.length > 0 && <select aria-label="Add a comment" value="" onChange={e => { const c: any = spare.find((s: any) => s.id === e.target.value);
+      <select aria-label="Add a comment" value="" disabled={!spare.length} onChange={e => { const c: any = spare.find((s: any) => s.id === e.target.value);
         add({ type: "comment", comment: c.id, name: c.name, text: c.text, x: layout.margin, y: size.h - 1.5, w: size.w - 2 * layout.margin, h: 0.6 }); }}>
-        <option value="">Add a comment…</option>{spare.map((c: any) => <option key={c.id} value={c.id}>{c.name}: {c.text.slice(0, 40)}</option>)}</select>}
+        <option value="">{spare.length ? "Add a comment…" : "No comments to add to this page"}</option>{spare.map((c: any) => <option key={c.id} value={c.id}>{c.name}: {c.text.slice(0, 40)}</option>)}</select>
+      {/* Saved with the book, so the preview and the PDF follow it. */}
+      <label className="check"><input type="checkbox" checked={!!layout.names} onChange={e => change({ ...layout, names: e.target.checked })} /> Show who commented</label>
       <label className="check"><input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} /> Margin guides</label>
     </div>
 

@@ -225,6 +225,27 @@ select denied(format('select album_members(%L)',:'b'));
 set test.uid='';
 select denied(format('select album_members(%L)',:'b'));
 
+-- Sharing: the organizer removes people, anyone else may leave
+\set friend '00000000-0000-0000-0000-000000000002'
+\set me '00000000-0000-0000-0000-000000000001'
+set test.uid=:'friend';
+select denied(format('select remove_member(%L,%L)',:'b',:'me'));
+set role authenticated;
+select denied(format('select drop_member(%L,%L)',:'b',:'me'));
+reset role;
+set test.uid=:'me';
+select denied(format('select leave_album(%L)',:'b'));
+select denied(format('select remove_member(%L,%L)',:'b',:'me'));
+select album_feed(:'b','')->>'invite' as before \gset
+set test.uid=:'friend';
+select leave_album(:'b');
+select denied(format('select album_members(%L)',:'b'));
+select join_album(:'b',:'before','Friend');
+set test.uid=:'me';
+select remove_member(:'b',:'friend');
+set test.uid=:'friend';
+select denied(format('select join_album(%L,%L,%L)',:'b',:'before','Friend'));
+
 -- Renaming and deleting: organizer only
 set test.uid='00000000-0000-0000-0000-000000000002';
 select denied(format('select rename_album(%L,%L)',:'b','taken over'));

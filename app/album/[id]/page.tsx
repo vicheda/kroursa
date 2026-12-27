@@ -7,8 +7,8 @@ import { OUTDATED_DB } from "../../../lib/config.js";
 import { ACCEPT } from "../../../lib/files.js";
 import { appendPhotos, normalize, removePhoto } from "../../../lib/pages.js";
 import { SORTS, sortPhotos } from "../../../lib/sort.js";
-import { rememberAlbum } from "../../../lib/recent";
-import { Empty, Lightbox, Loading, Next, Steps } from "../../ui";
+import { forgetAlbum, rememberAlbum } from "../../../lib/recent";
+import { Empty, Lightbox, Loading, Modal, Next, Steps } from "../../ui";
 import SignIn from "../../signin";
 import { useUploads } from "./uploads";
 
@@ -33,6 +33,7 @@ export default function Album() {
   const [msg, setMsg] = useState(""), [fatal, setFatal] = useState(""), [open, setOpen] = useState<string | null>(null), [over, setOver] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null), [adding, setAdding] = useState("");
   const [order, setOrder] = useState(SORTS[0][0]), [by, setBy] = useState("");
+  const [sharing, setSharing] = useState(false);
   const picker = useRef<HTMLInputElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const token = () => new URLSearchParams(location.search).get("invite") ?? "";
   const api = useCallback((action: string, body: object = {}) => callApi({ action, album: id, token: token(), ...body }), [id]);
@@ -108,9 +109,21 @@ export default function Album() {
   const queued = new Set(uploads.items.map(i => i.photo));
   const photos = feed.photos.filter((p: any) => !(p.state === "uploading" && queued.has(p.id)));
   const ready = feed.photos.filter((p: any) => p.state === "ready");
-  const people: { id: string; name: string; you: boolean }[] = feed.members ?? [];
+  const people: { id: string; name: string; you: boolean; owner?: boolean }[] = feed.members ?? [];
   const names = new Map(people.map(m => [m.id, m.you ? `${m.name} (you)` : m.name]));
   const shown = by ? photos.filter((p: any) => p.uploader === by) : photos;
+  const share = () => { setMsg(""); setSharing(true); load(); };
+  const removePerson = async (person: { id: string; name: string }) => {
+    if (!confirm(`Remove ${person.name}? Their photos stay, but their comments are hidden and come out of the book. The invite link will change.`)) return;
+    if (await run(db.rpc("remove_member", { p_album: id, p_user: person.id }))) setMsg(`${person.name} was removed. Copy the new link to invite others.`);
+  };
+  const leave = async () => {
+    if (!confirm("Leave this album? Your photos stay, but your comments will be hidden and come out of the book. You’ll need an invite link to come back.")) return;
+    const { error } = await db.rpc("leave_album", { p_album: id });
+    if (error) return setMsg(error.code === "PGRST202" ? OUTDATED_DB : "Couldn’t leave the album. Check your connection and try again.");
+    forgetAlbum(id);
+    location.href = "/books";
+  };
   const choose = () => picker.current!.click();
   const invite = () => navigator.clipboard.writeText(`${location.origin}/album/${id}?invite=${feed.invite}`)
     .then(() => setMsg("Invite link copied. Send it to your friends."), () => setMsg(`Copy this link: ${location.origin}/album/${id}?invite=${feed.invite}`));
@@ -129,10 +142,11 @@ export default function Album() {
             <button>Save name</button><button type="button" className="ghost" onClick={() => setName(null)}>Cancel</button></form>)}
     </header>
     {feed.member && feed.owner && <Next title={uploads.busy ? "Adding your photos. You can keep going while they upload." : !ready.length ? "Add your first photos to begin." : `${ready.length} photo${ready.length === 1 ? "" : "s"} in. Their comments become captions.`}>
-      <button className="ghost" onClick={invite}>Invite people</button>
+      <button className="ghost" onClick={share}>Share</button>
       {ready.length > 0 && <a className="button" href={`/album/${id}/book?mode=edit`}>Make the book</a>}
     </Next>}
     {feed.member && !feed.owner && <p><a className="button ghost" href={`/album/${id}/book?mode=preview`}>See the book and edit your captions</a></p>}
+    {feed.member && !feed.owner && <p><button className="ghost" onClick={leave}>Leave album</button></p>}
     </aside>
     <div>
     {feed.member && feed.has_book === undefined && <p className="banner" role="alert">{OUTDATED_DB}</p>}
@@ -232,6 +246,16 @@ export default function Album() {
       </figure>;
     })}</div>
     {open && <Lightbox src={open} onClose={() => setOpen(null)} />}
+    {sharing && feed.owner && <Modal label="Share this album" onClose={() => setSharing(false)}>
+      <h2>Share this album</h2>
+      <p>Anyone with the invite link can join and add photos.</p>
+      <button className="wide" onClick={invite}>Copy invite link</button>
+      <p role="status">{msg}</p>
+      <h3>In this album</h3>
+      <ul className="people">{people.map(m => <li key={m.id}><span>{names.get(m.id)}</span>
+        {m.owner || m.you ? <span className="hint">Organizer</span> : <button className="chip" onClick={() => removePerson(m)}>Remove</button>}</li>)}</ul>
+      <button className="wide ghost" onClick={() => setSharing(false)}>Close</button>
+    </Modal>}
     </div>
     </div>
   </main>;
