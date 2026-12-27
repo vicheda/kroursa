@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sizeOf } from "../../../../lib/layout.js";
-import { appendPhotos, arrange, cropSide, defaultLayout, keepOnPage, panPicture, pictureOf, resizeBook, resizeCorner, snap, zoomPicture, spreads, templateOptions } from "../../../../lib/pages.js";
+import { dayOf, sizeOf } from "../../../../lib/layout.js";
+import { addPhotoDate, appendPhotos, arrange, cropSide, dayLabel, defaultLayout, followPhoto, keepOnPage, panPicture, pictureOf, resizeBook, resizeCorner, snap, zoomPicture, spreads, templateOptions } from "../../../../lib/pages.js";
 import { Sheet } from "./sheet";
 import BookSize from "./size";
 
@@ -39,14 +39,25 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
   const templates = useMemo(() => templateOptions(page, photos, used, layout.margin, sizeOf(layout)), [page, photos, layout]);
 
   const setPage = (next: any, group?: string) => change({ ...layout, pages: layout.pages.map((p: any, i: number) => i === n ? next : p) }, group);
-  const patch = (id: string, values: object, group?: string) => setPage({ ...page, elements: page.elements.map((e: any) => e.id === id ? { ...e, ...values } : e) }, group);
-  const remove = (id: string) => { setPage({ ...page, elements: page.elements.filter((e: any) => e.id !== id) }); setPicked(null); };
+  const patch = (id: string, values: object, group?: string) => {
+    const before = page.elements.find((e: any) => e.id === id), after = { ...before, ...values };
+    const elements = page.elements.map((e: any) => e.id === id ? after : e);
+    setPage({ ...page, elements: before.type === "photo" ? followPhoto(elements, before, after) : elements }, group);
+  };
+  // A photo's own date goes when the photo does.
+  const remove = (id: string) => { setPage({ ...page, elements: page.elements.filter((e: any) => e.id !== id && e.of !== id) }); setPicked(null); };
+  const takenOn = (photo: string) => { const day = dayOf(photos.find(p => p.id === photo)?.taken_at); return day && dayLabel(day); };
+  const ownDate = el?.type === "photo" ? page.elements.find((e: any) => e.of === el.id) : undefined;
   const add = (e: any) => { const id = newId(); setPage({ ...page, elements: [...page.elements, { id, ...e }] }); setPicked(id); };
 
   // Choosing a photo replaces the selected one, or adds another to the page and rearranges.
   const choose = (p: any) => {
     const pixels = { w: p.width, h: p.height };
-    if (el?.type === "photo") return patch(el.id, { photo: p.id, size: pixels, crop: undefined });
+    if (el?.type === "photo") {
+      const day = takenOn(p.id); // its date, if shown, changes with it
+      return setPage({ ...page, elements: page.elements.flatMap((e: any) => e.id === el.id ? [{ ...e, photo: p.id, size: pixels, crop: undefined }]
+        : e.of !== el.id ? [e] : day ? [{ ...e, text: day }] : []) });
+    }
     const next = { ...page, elements: [...page.elements, { id: newId(), type: "photo", photo: p.id, size: pixels, x: layout.margin, y: layout.margin, w: 3, h: 3 }] };
     setPage(arrange(next, defaultLayout(count + 1), layout.margin, size));
   };
@@ -156,13 +167,11 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
     <div className="toolbar">
       <button className="ghost" onClick={undo} disabled={!canUndo}>Undo</button><button className="ghost" onClick={redo} disabled={!canRedo}>Redo</button>
       <button className="ghost" onClick={() => add({ type: "text", text: "Your text", x: (size.w - 4) / 2, y: size.h * 0.47, w: 4, h: 0.5, fit: true })}>Add text</button>
-      {page.day && !page.elements.some((e: any) => e.type === "date") &&
-        <button className="ghost" onClick={() => add({ type: "date", text: page.day, x: layout.margin, y: layout.margin, w: size.w - 2 * layout.margin, h: 0.25, fontSize: 11 })}>Add date</button>}
+      {page.day && !page.elements.some((e: any) => e.type === "date" && !e.of) &&
+        <button className="ghost" onClick={() => add({ type: "date", text: dayLabel(page.day), x: layout.margin, y: layout.margin, w: size.w - 2 * layout.margin, h: 0.25, fontSize: 11 })}>Add date</button>}
       <select aria-label="Add a comment" value="" disabled={!spare.length} onChange={e => { const c: any = spare.find((s: any) => s.id === e.target.value);
         add({ type: "comment", comment: c.id, name: c.name, text: c.text, x: layout.margin, y: size.h - 1.5, w: size.w - 2 * layout.margin, h: 0.6 }); }}>
         <option value="">{spare.length ? "Add a comment…" : "No comments to add to this page"}</option>{spare.map((c: any) => <option key={c.id} value={c.id}>{c.name}: {c.text.slice(0, 40)}</option>)}</select>
-      {/* Saved with the book, so the preview and the PDF follow it. */}
-      <label className="check"><input type="checkbox" checked={!!layout.names} onChange={e => change({ ...layout, names: e.target.checked })} /> Show who commented</label>
       <label className="check"><input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} /> Margin guides</label>
     </div>
 
@@ -181,6 +190,13 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
           <h3>{NAMES[el.type]}{el.name ? ` by ${el.name}` : ""}</h3>
           {el.type === "photo" && !el.locked && <><button onClick={() => setCropping(inCrop ? null : el.id)}>{inCrop ? "Done cropping" : "Crop photo"}</button>
             <p className="hint">{inCrop ? "Drag the picture to move it. Pull its corner dots to enlarge it." : "Corners resize. Side dashes crop. Double-click to move the picture inside its frame."}</p></>}
+          {el.type === "photo" && !el.locked && (ownDate
+            ? <button className="ghost" onClick={() => setPage({ ...page, elements: page.elements.filter((e: any) => e.id !== ownDate.id) })}>Remove date taken</button>
+            : takenOn(el.photo)
+              ? <button className="ghost" onClick={() => setPage(addPhotoDate(page, el.id, takenOn(el.photo), newId(), layout.bleed, size))}>Add date taken</button>
+              : <p className="hint">This photo has no capture date.</p>)}
+          {/* Saved with the book, so the preview and the PDF follow it. */}
+          {el.type === "comment" && <label className="check"><input type="checkbox" checked={!!layout.names} onChange={e => change({ ...layout, names: e.target.checked })} /> Show who commented</label>}
           <p className="row"><button className="ghost" onClick={() => patch(el.id, { locked: !el.locked })}>{el.locked ? "Unlock" : "Lock"}</button>
             <button className="ghost" onClick={() => setPage({ ...page, elements: [...page.elements.filter((e: any) => e.id !== el.id), el] })}>Bring to front</button></p>
           {el.type !== "photo" && !el.locked && <>

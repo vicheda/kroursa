@@ -2,7 +2,7 @@ import { renderPage } from "../lib/render.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { captionHeight, makeLayout, TRIM } from "../lib/layout.js";
-import { resizeBook, cropSide, panPicture, pictureOf, resizeCorner, zoomPicture, syncCaptions, trackHidden, removePhoto, appendPhotos, arrange, cropRect, keepOnPage, LAYOUTS, lowDpi, normalize, photoIds, snap, spreadOf, spreads, takeText, templateOptions } from "../lib/pages.js";
+import { resizeBook, cropSide, panPicture, pictureOf, resizeCorner, zoomPicture, syncCaptions, trackHidden, removePhoto, appendPhotos, arrange, cropRect, keepOnPage, LAYOUTS, lowDpi, normalize, photoIds, snap, spreadOf, spreads, takeText, templateOptions, addPhotoDate, followPhoto } from "../lib/pages.js";
 
 const photo = (id, width = 4000, height = 3000, captions = []) => ({ id, width, height, captions, taken_at: "2024-05-06T12:00:00", created_at: "2024-06-01" });
 const comment = (id, text = "hello") => ({ id, name: "Fran", text });
@@ -212,4 +212,18 @@ test("captions show only their words unless the book asks for names", () => {
   const html = layout => renderPage(layout, page, () => "");
   assert.ok(html(book).includes("hello") && !html(book).includes("Fran"));
   assert.ok(html({ ...book, names: true }).includes("<b>Fran</b> hello"));
+});
+
+test("a photo's own date sits under it, follows it and leaves with it", () => {
+  const book = normalize(auto()), before = book.pages[1];
+  const photoEl = before.elements.find(e => e.type === "photo");
+  const page = addPhotoDate(before, photoEl.id, "March 1, 2026", "d1");
+  const shorter = page.elements.find(e => e.id === photoEl.id), date = page.elements.find(e => e.id === "d1");
+  assert.ok(Math.abs(date.y - (shorter.y + shorter.h)) < 1e-9 && date.x === shorter.x);
+  const moved = followPhoto(page.elements, shorter, { ...shorter, x: shorter.x + 1 }).find(e => e.id === "d1");
+  assert.equal(moved.x, date.x + 1);
+  const arranged = arrange(page, "Full", book.margin), at = arranged.elements.find(e => e.id === photoEl.id);
+  assert.ok(Math.abs(arranged.elements.find(e => e.id === "d1").y - (at.y + at.h)) < 1e-9);
+  const gone = removePhoto({ ...book, pages: [book.pages[0], page] }, photoEl.photo);
+  assert.ok(!gone.pages.some(p => p.elements.some(e => e.id === "d1")));
 });

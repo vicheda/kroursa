@@ -145,8 +145,8 @@ export default function Album() {
       <button className="ghost" onClick={share}>Share</button>
       {ready.length > 0 && <a className="button" href={`/album/${id}/book?mode=edit`}>Make the book</a>}
     </Next>}
-    {feed.member && !feed.owner && <p><a className="button ghost" href={`/album/${id}/book?mode=preview`}>See the book and edit your captions</a></p>}
-    {feed.member && !feed.owner && <p><button className="ghost" onClick={leave}>Leave album</button></p>}
+    {feed.member && !feed.owner && <p><a className="button ghost" href={`/album/${id}/book?mode=preview`}>View book</a></p>}
+    {feed.member && !feed.owner && <p><button className="button ghost" onClick={leave}>Leave album</button></p>}
     </aside>
     <div>
     {feed.member && feed.has_book === undefined && <p className="banner" role="alert">{OUTDATED_DB}</p>}
