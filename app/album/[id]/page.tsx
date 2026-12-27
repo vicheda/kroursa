@@ -118,6 +118,9 @@ export default function Album() {
   return <main className={`album${feed.member ? " member" : ""}`}>
     <a className="back" href="/books">← Your books</a>
     {feed.owner && <Steps album={id} current={1} />}
+    {/* Members get a bar down the left; someone still joining just sees the title. */}
+    <div className={feed.member ? "columns" : undefined}>
+    <aside className={feed.member ? "side" : undefined} aria-label="About this book">
     <header className="albumhead"><h1>{feed.title}</h1>
       {feed.member && (name === null
         ? <p className="whoami">You’re <b>{feed.name}</b> in this book. <button className="link" onClick={() => setName(feed.name)}>Change name</button></p>
@@ -125,6 +128,13 @@ export default function Album() {
             <input aria-label="Your name in the book" required maxLength={40} value={name} onChange={e => setName(e.target.value)} />
             <button>Save name</button><button type="button" className="ghost" onClick={() => setName(null)}>Cancel</button></form>)}
     </header>
+    {feed.member && feed.owner && <Next title={uploads.busy ? "Adding your photos. You can keep going while they upload." : !ready.length ? "Add your first photos to begin." : `${ready.length} photo${ready.length === 1 ? "" : "s"} in. Their comments become captions.`}>
+      <button className="ghost" onClick={invite}>Invite people</button>
+      {ready.length > 0 && <a className="button" href={`/album/${id}/book?mode=edit`}>Make the book</a>}
+    </Next>}
+    {feed.member && !feed.owner && <p><a className="button ghost" href={`/album/${id}/book?mode=preview`}>See the book and edit your captions</a></p>}
+    </aside>
+    <div>
     {feed.member && feed.has_book === undefined && <p className="banner" role="alert">{OUTDATED_DB}</p>}
     {fatal && <p className="banner" role="alert">{fatal} <button className="link" onClick={load}>Try again</button></p>}
 
@@ -141,11 +151,6 @@ export default function Album() {
 
     {feed.member && <>
       <input ref={picker} type="file" hidden multiple accept={ACCEPT} onChange={e => { uploads.add(e.target.files ?? []); e.target.value = ""; }} />
-      {feed.owner && <Next title={uploads.busy ? "Adding your photos. You can keep going while they upload." : !ready.length ? "Add your first photos to begin." : `${ready.length} photo${ready.length === 1 ? "" : "s"} in. Their comments become captions.`}>
-        <button className="ghost" onClick={invite}>Invite friends <small>(optional)</small></button>
-        {ready.length > 0 && <a className="button" href={`/album/${id}/book?mode=edit`}>Next: make the book →</a>}
-      </Next>}
-      {!feed.owner && <p><a className="button ghost" href={`/album/${id}/book?mode=preview`}>See the book and edit your captions</a></p>}
       <button type="button" className={`drop${over ? " over" : ""}`} onClick={choose}>
         <strong>{over ? "Drop to add" : "Drop photos here"}</strong><span>or click to choose. JPG, PNG, WebP or HEIC, up to 50 MB each.</span></button>
       <div className="addbar"><button className="wide" onClick={choose}>＋ Add photos</button></div>
@@ -227,5 +232,7 @@ export default function Album() {
       </figure>;
     })}</div>
     {open && <Lightbox src={open} onClose={() => setOpen(null)} />}
+    </div>
+    </div>
   </main>;
 }

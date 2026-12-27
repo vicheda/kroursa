@@ -150,10 +150,19 @@ export default function Book() {
     {layout && <button className="ghost" onClick={make} disabled={busy}>Make the layout again</button>}
     <p className="hint">Ask your printer which sizes, bleed and margin they can print.</p></details>;
 
-  return <main className="book"><style>{PAGE_CSS}</style>
+  return <main className={`book${info ? " sided" : ""}`}><style>{PAGE_CSS}</style>
     <a className="back" href={`/album/${id}`}>← Back to the photos</a>
     {owner && <Steps album={id} current={{ edit: 2, preview: 3, export: 4 }[view as "edit"] ?? 2} />}
-    {book && <h1>{book.title}</h1>}
+    {book && !info && <h1>{book.title}</h1>}
+    {/* Once there are pages, the title and next step go in the bar down the left. */}
+    {info && <aside className="side" aria-label="About this book">
+      <h1>{book.title}</h1>
+      {view === "edit" && <Next title={unsaved ? "Saving…" : "All changes saved."}>
+        <button onClick={() => go("preview")}>Next: preview</button></Next>}
+      {view === "preview" && (owner
+        ? <Next title="Leaf through it. Happy?"><button className="ghost" onClick={() => go("edit")}>Keep editing</button><button onClick={() => go("export")}>Next: export</button></Next>
+        : <p className="hint">Your captions are highlighted. Tap one to change its wording in the book.</p>)}
+    </aside>}
     {signedOut && <SignIn why="Sign in to see the book." />}
     {msg && book && <p className="banner" role="alert">{msg}</p>}
     {!book && !signedOut && (msg ? <Empty title="We couldn’t open the book"><p>{msg}</p><button onClick={() => { setMsg(""); load(); }}>Try again</button></Empty> : <Loading screen what="Opening the book" />)}
@@ -173,18 +182,10 @@ export default function Book() {
       {info.old && <p className="banner">Some captions are from before caption editing. {owner ? "Make the layout again (Export → Print settings) to edit them." : "Ask the organizer to make the layout again."}</p>}
       {owner && info.missing.size > 0 && <p className="banner" role="alert">{info.missing.size} photo(s) on these pages have been deleted. Remove or swap them before exporting.</p>}
 
-      {view === "edit" && <>
-        <Next title={unsaved ? "Saving…" : "All changes saved."}>
-          <button onClick={() => go("preview")}>Next: preview →</button></Next>
-        <Editor layout={shown} photos={book.photos} mine={info.mine} missing={info.missing} src={info.src} change={change}
-          undo={() => step("past")} redo={() => step("future")} canUndo={!edit && history.past.length > 0} canRedo={!edit && history.future.length > 0} editCaption={openCaption} />
-      </>}
+      {view === "edit" && <Editor layout={shown} photos={book.photos} mine={info.mine} missing={info.missing} src={info.src} change={change}
+          undo={() => step("past")} redo={() => step("future")} canUndo={!edit && history.past.length > 0} canRedo={!edit && history.future.length > 0} editCaption={openCaption} />}
 
-      {view === "preview" && <>
-        {owner ? <Next title="Leaf through it. Happy?"><button className="ghost" onClick={() => go("edit")}>Keep editing</button><button onClick={() => go("export")}>Next: export →</button></Next>
-          : <p className="hint center">Your captions are highlighted. Tap one to change its wording in the book.</p>}
-        <Preview layout={shown} src={info.src} mine={info.mine} missing={info.missing} onCaption={openCaption} />
-      </>}
+      {view === "preview" && <Preview layout={shown} src={info.src} mine={info.mine} missing={info.missing} onCaption={openCaption} />}
 
       {view === "export" && <section className="card">
         <h2>Export for print</h2>

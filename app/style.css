@@ -146,7 +146,7 @@ button.chip[aria-pressed=true]{background:#fdeee3;border-color:var(--accent)}
 .leaf.left::after{right:0;background:linear-gradient(to left,rgba(60,40,20,.22),rgba(60,40,20,.06) 30%,transparent)}
 .leaf.right::after{left:0;background:linear-gradient(to right,rgba(60,40,20,.22),rgba(60,40,20,.06) 30%,transparent)}
 .preview .spread{max-width:min(70rem,calc((100vh - 15rem) * 2 * var(--ratio,1)))}
-@media (max-width:44rem){.preview .spread,.canvas.spread{grid-template-columns:1fr}}
+@media (max-width:44rem){.preview .spread{grid-template-columns:1fr}}
 .preview .spread.forward .leaf.right,.preview .spread.forward .leaf.only{transform-origin:left;animation:turn-forward .45s ease-out}
 .preview .spread.back .leaf.left,.preview .spread.back .leaf.only{transform-origin:right;animation:turn-back .45s ease-out}
 @keyframes turn-forward{from{transform:rotateY(-28deg);filter:brightness(.9)}}
@@ -159,7 +159,8 @@ button.chip[aria-pressed=true]{background:#fdeee3;border-color:var(--accent)}
 .toolbar select{width:auto;max-width:16rem}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.25rem;align-items:start}
 @media (max-width:64rem){.work{grid-template-columns:minmax(0,1fr)}}
-.canvas{max-width:min(100%,calc((100vh - 13rem) * 2 * var(--ratio,1)));min-width:0}
+/* The editor shows one page at a time, as large as fits the window. */
+.canvas.spread{grid-template-columns:1fr;max-width:min(100%,calc((100vh - 13rem) * var(--ratio,1)));min-width:0}
 .leaf.active{outline:2px solid var(--accent);outline-offset:3px}
 .panel{background:var(--paper);border:2px solid var(--ink);padding:.25rem 1rem 1rem;min-width:0}
 .templates{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.5rem}
@@ -243,3 +244,14 @@ details[open] summary::before{content:"▾"}
 .sort{display:flex;flex-wrap:wrap;gap:0 1rem;justify-content:flex-end}
 .sort label{display:flex;gap:.5rem;align-items:center}
 .sort select{width:auto;max-width:100%}
+
+/* The bar on the album and book pages: fixed to the window's left edge on wide screens, on top on narrow ones. */
+@media (min-width:56rem){
+  .album.member,.book.sided{--side:18rem;max-width:none;padding-left:calc(var(--side) + 2rem)}
+  .side{position:fixed;top:0;bottom:0;left:0;width:var(--side);overflow-y:auto;padding:1rem 1.25rem;border-right:2px solid var(--ink)}
+  .album.member .addbar{left:var(--side)}
+  .side .albumhead,.side h1{text-align:left}
+  .side .next{flex-direction:column;align-items:stretch;border:0;padding:0}
+  .side .next div{flex-direction:column}
+  .side .button{width:100%}
+}

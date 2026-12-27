@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sizeOf } from "../../../../lib/layout.js";
-import { appendPhotos, arrange, cropSide, defaultLayout, keepOnPage, panPicture, pictureOf, resizeBook, resizeCorner, snap, zoomPicture, spreadOf, spreads, templateOptions } from "../../../../lib/pages.js";
-import { Sheet, useNarrow } from "./sheet";
+import { appendPhotos, arrange, cropSide, defaultLayout, keepOnPage, panPicture, pictureOf, resizeBook, resizeCorner, snap, zoomPicture, spreads, templateOptions } from "../../../../lib/pages.js";
+import { Sheet } from "./sheet";
 import BookSize from "./size";
 
 const NAMES: Record<string, string> = { photo: "Photo", comment: "Comment", date: "Date", title: "Title", text: "Text" };
@@ -11,7 +11,7 @@ const SIZES: Record<string, number> = { title: 28, date: 11, comment: 10, text: 
 // Keeps what is being typed until it is a usable size, so "1" on the way to "14" isn't replaced.
 function TextSize({ value, onSize, onAuto }: { value: string; onSize: (n: number) => void; onAuto: () => void }) {
   const [typed, setTyped] = useState<string | null>(null);
-  return <><label>Text size <input type="number" min={7} max={72} placeholder="Auto" value={typed ?? value}
+  return <><label>Font size <input type="number" min={7} max={72} placeholder="Auto" value={typed ?? value}
     onChange={e => { const t = e.target.value; setTyped(t); if (+t >= 7 && +t <= 72) onSize(+t); else if (!t) onAuto(); }}
     onBlur={() => { if (typed && !(+typed >= 7 && +typed <= 72)) onSize(Math.min(72, Math.max(7, +typed || 7))); setTyped(null); }} /></label>
     <p className="hint">{value ? <>7 to 72 pt. <button type="button" className="link" onClick={() => { setTyped(null); onAuto(); }}>Fit to box instead</button></>
@@ -24,7 +24,7 @@ type Props = { layout: any; photos: any[]; mine: Set<string>; missing: Set<strin
 
 export default function Editor({ layout, photos, mine, missing, src, change, undo, redo, canUndo, canRedo, editCaption }: Props) {
   const [at, setAt] = useState(0), [picked, setPicked] = useState<string | null>(null), [guides, setGuides] = useState(false), [drag, setDrag] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null), [lifted, setLifted] = useState(false), narrow = useNarrow();
+  const [over, setOver] = useState<number | null>(null), [lifted, setLifted] = useState(false);
   const [cropping, setCropping] = useState<string | null>(null);
   const gesture = useRef<any>(null);
   const n = Math.min(at, layout.pages.length - 1), page = layout.pages[n];
@@ -37,7 +37,6 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
   const count = page.elements.filter((e: any) => e.type === "photo").length;
   const used = new Set<string>(layout.pages.flatMap((p: any) => p.elements.map((e: any) => e.photo).filter(Boolean)));
   const templates = useMemo(() => templateOptions(page, photos, used, layout.margin, sizeOf(layout)), [page, photos, layout]);
-  const facing: (number | null)[] = narrow ? [n] : spreads(layout.pages.length)[spreadOf(n)];
 
   const setPage = (next: any, group?: string) => change({ ...layout, pages: layout.pages.map((p: any, i: number) => i === n ? next : p) }, group);
   const patch = (id: string, values: object, group?: string) => setPage({ ...page, elements: page.elements.map((e: any) => e.id === id ? { ...e, ...values } : e) }, group);
@@ -110,12 +109,12 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
   };
   const onPage = new Set(layout.pages.flatMap((p: any) => p.elements.map((e: any) => e.photo ?? e.comment)));
   const spare = photos.flatMap(p => p.captions).filter((c: any) => !onPage.has(c.id));
-  const index = spreadOf(n), all = spreads(layout.pages.length);
+  const all = spreads(layout.pages.length); // the strip below still shows facing pages together
 
-  // One page of the open spread, with a handle over each object.
-  const leaf = (i: number, position: string) => {
+  // The page being edited, with a handle over each object.
+  const leaf = (i: number) => {
     const p = layout.pages[i], active = i === n;
-    return <section key={i} className={`leaf ${position}${active ? " active" : ""}`} data-page={i + 1} aria-label={`Page ${i + 1}${active ? ", selected" : ""}`}
+    return <section key={i} className={`leaf only${active ? " active" : ""}`} data-page={i + 1} aria-label={`Page ${i + 1}${active ? ", selected" : ""}`}
       onPointerDown={() => show(i)}>
       <Sheet layout={layout} page={p} src={src} options={{ missing, guides }}>
         <div className="handles">
@@ -165,11 +164,11 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
 
     <div className="work">
       <div className="desk">
-        <div className="spread canvas" style={{ "--ratio": size.w / size.h } as React.CSSProperties}>{facing.map((i, side) => i === null ? <div key={`none${side}`} className="leaf none" /> : leaf(i, narrow ? "only" : side ? "right" : "left"))}</div>
+        <div className="spread canvas" style={{ "--ratio": size.w / size.h } as React.CSSProperties}>{leaf(n)}</div>
         <div className="turner">
-          <button className="ghost" aria-label="Previous pages" disabled={narrow ? n === 0 : index === 0} onClick={() => show(narrow ? n - 1 : all[index - 1].find((p: number | null) => p !== null)!)}>‹</button>
+          <button className="ghost" aria-label="Previous page" disabled={n === 0} onClick={() => show(n - 1)}>‹</button>
           <span>Editing page {n + 1} of {layout.pages.length}</span>
-          <button className="ghost" aria-label="Next pages" disabled={narrow ? n === layout.pages.length - 1 : index === all.length - 1} onClick={() => show(narrow ? n + 1 : all[index + 1][0]!)}>›</button>
+          <button className="ghost" aria-label="Next page" disabled={n === layout.pages.length - 1} onClick={() => show(n + 1)}>›</button>
         </div>
       </div>
 
@@ -184,7 +183,7 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
             <TextSize key={el.id} value={el.fit ? "" : String(el.fontSize ?? SIZES[el.type] ?? 10)}
               onSize={n => patch(el.id, { fontSize: n, fit: false }, `${el.id}-size`)} onAuto={() => patch(el.id, { fit: true }, `${el.id}-size`)} />
             {el.type !== "comment" && <label>Words<textarea rows={3} maxLength={1000} value={el.text} onChange={e => patch(el.id, { text: e.target.value }, `${el.id}-text`)} /></label>}
-            {el.type === "comment" && mine.has(el.comment) && <button onClick={() => editCaption(el.comment)}>Edit my words</button>}
+            {el.type === "comment" && mine.has(el.comment) && <button onClick={() => editCaption(el.comment)}>Edit comment</button>}
             {el.type === "comment" && !mine.has(el.comment) && <p className="hint">Only {el.name} can change these words.</p>}
             <label>Align <select value={el.align ?? "center"} onChange={e => patch(el.id, { align: e.target.value })}><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></label>
           </>}
