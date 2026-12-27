@@ -86,7 +86,6 @@ export default function Home() {
         <label>Album title<input required autoFocus maxLength={80} placeholder="Summer in Lisbon" value={title} onChange={e => setTitle(e.target.value)} /></label>
         <label>Your name in the book<input required maxLength={40} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>
         <button className="wide" disabled={busy}>{busy ? "Creating…" : "Create album"}</button>
-        <button type="button" className="wide ghost" onClick={() => setDialog(null)}>Cancel</button>
         <p role="alert">{msg}</p>
       </form></Modal>}
     {typeof dialog === "object" && dialog && <Modal label="Rename book" onClose={() => setDialog(null)}>
@@ -94,7 +93,6 @@ export default function Home() {
         <h2>Rename book</h2>
         <label>Album title<input required autoFocus maxLength={80} value={dialog.title} onChange={e => setDialog({ ...dialog, title: e.target.value })} /></label>
         <button className="wide" disabled={busy}>{busy ? "Saving…" : "Save title"}</button>
-        <button type="button" className="wide ghost" onClick={() => setDialog(null)}>Cancel</button>
         <p role="alert">{msg}</p>
       </form></Modal>}
   </main>;

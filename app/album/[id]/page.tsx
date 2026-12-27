@@ -5,6 +5,7 @@ import { db } from "../../../lib/db";
 import { callApi } from "../../../lib/api";
 import { OUTDATED_DB } from "../../../lib/config.js";
 import { ACCEPT } from "../../../lib/files.js";
+import { googleLink, SERIES } from "../../../lib/calendar.js";
 import { appendPhotos, normalize, removePhoto } from "../../../lib/pages.js";
 import { SORTS, sortPhotos } from "../../../lib/sort.js";
 import { forgetAlbum, rememberAlbum } from "../../../lib/recent";
@@ -33,7 +34,7 @@ export default function Album() {
   const [msg, setMsg] = useState(""), [fatal, setFatal] = useState(""), [open, setOpen] = useState<string | null>(null), [over, setOver] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null), [adding, setAdding] = useState("");
   const [order, setOrder] = useState(SORTS[0][0]), [by, setBy] = useState("");
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState(false), [reminding, setReminding] = useState(false);
   const picker = useRef<HTMLInputElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const token = () => new URLSearchParams(location.search).get("invite") ?? "";
   const api = useCallback((action: string, body: object = {}) => callApi({ action, album: id, token: token(), ...body }), [id]);
@@ -147,6 +148,7 @@ export default function Album() {
     </Next>}
     {feed.member && !feed.owner && <p><a className="button ghost" href={`/album/${id}/book?mode=preview`}>View book</a></p>}
     {feed.member && !feed.owner && <p><button className="button ghost" onClick={leave}>Leave album</button></p>}
+    {feed.member && <p><button className="button ghost" onClick={() => setReminding(true)}>Add to calendar</button></p>}
     </aside>
     <div>
     {feed.member && feed.has_book === undefined && <p className="banner" role="alert">{OUTDATED_DB}</p>}
@@ -246,6 +248,16 @@ export default function Album() {
       </figure>;
     })}</div>
     {open && <Lightbox src={open} onClose={() => setOpen(null)} />}
+    {reminding && <Modal label="Add reminders to your calendar" onClose={() => setReminding(false)}>
+      <h2>Remind me to add photos</h2>
+      <p>On the 1st of January, April and July, then every Thursday from October until Thanksgiving. Repeats every year.</p>
+      <h3>Apple Calendar or Outlook</h3>
+      <a className="button wide" href={`/api/calendar?${new URLSearchParams({ album: id, title: feed.title })}`}>Add all reminders</a>
+      <h3>Google Calendar</h3>
+      <p className="hint">Google adds one at a time. Open each and click Save.</p>
+      {SERIES.map((s, i) => <a key={s.id} className="button ghost wide" target="_blank" rel="noreferrer"
+        href={googleLink(s, feed.title, `${location.origin}/album/${id}`)}>{i + 1}. {s.label}</a>)}
+    </Modal>}
     {sharing && feed.owner && <Modal label="Share this album" onClose={() => setSharing(false)}>
       <h2>Share this album</h2>
       <p>Anyone with the invite link can join and add photos.</p>
@@ -254,7 +266,6 @@ export default function Album() {
       <h3>In this album</h3>
       <ul className="people">{people.map(m => <li key={m.id}><span>{names.get(m.id)}</span>
         {m.owner || m.you ? <span className="hint">Organizer</span> : <button className="chip" onClick={() => removePerson(m)}>Remove</button>}</li>)}</ul>
-      <button className="wide ghost" onClick={() => setSharing(false)}>Close</button>
     </Modal>}
     </div>
     </div>

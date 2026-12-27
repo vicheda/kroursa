@@ -25,16 +25,17 @@ export function Loading({ what, screen }: { what: string; screen?: boolean }) {
   return <div className={screen ? "empty screen" : "empty"} role="status"><div className="pulse" aria-hidden="true" /><p>{what}</p></div>;
 }
 
-// A dialog over the page. Escape or Cancel closes it.
+// A dialog over the page. Escape or the cross in its corner closes it.
 export function Modal({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!ref.current!.open) ref.current!.showModal(); }, []);
-  return <dialog ref={ref} className="modal" aria-label={label} onClose={onClose}>{children}</dialog>;
+  return <dialog ref={ref} className="modal" aria-label={label} onClose={onClose}>{children}
+    <button type="button" className="close" aria-label="Close" title="Close" onClick={() => ref.current!.close()}>×</button></dialog>;
 }
 
 export function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current!.showModal(); }, []);
   return <dialog ref={ref} className="lightbox" onClose={onClose} onClick={onClose}>
-    <img src={src} alt="Photo, full size" /><button autoFocus>Close</button></dialog>;
+    <img src={src} alt="Photo, full size" /><button autoFocus className="x" aria-label="Close" title="Close">×</button></dialog>;
 }
