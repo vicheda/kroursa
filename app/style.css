@@ -225,15 +225,20 @@ details[open] summary::before{content:"▾"}
 .frame.two{left:34.1%;width:31.8%;font-size:4.2cqw;line-height:1.05;letter-spacing:0}
 .frame.three{left:67.4%;width:31.9%;overflow:hidden}
 .frame.three img{flex:none;width:104%;height:auto;transform:translateY(9.5%)}
-/* Phones: the strip is too small to read, so show the title's frame large and put the rest underneath. */
+.polaroid,.start{display:none}
+/* Phones: one instant-film print instead of the strip. The picture is cropped to the print,
+   and the padding (percentages of the width) keeps everything inside its white window. */
 @media (max-width:48rem){
-  .account{justify-content:center}
-  .film{display:flex;flex-direction:column;aspect-ratio:auto;transform:none;container-type:normal;margin:auto 0}
-  .reel{position:static;order:0;width:300%;max-width:none;height:auto;aspect-ratio:1892/583;margin-left:-100%;transform:rotate(1.7deg)}
-  .frame.two{position:absolute;top:0;left:0;width:100%;height:calc((100vw - 1.5rem) * .924);font-size:9vw;transform:rotate(1.7deg)}
-  .frame.one,.frame.three{position:static;width:100%;height:auto}
-  .frame.one{margin-top:1.5rem;font-size:1.05rem;padding:0 1rem}
-  .frame.three img{width:100%;transform:none;margin:-6% 0 -26%}
+  .welcome{max-width:36rem;padding:1rem 4vw}
+  .account{justify-content:flex-end}
+  .account>a{display:none}
+  .film{display:flex;flex-direction:column;justify-content:center;align-items:center;aspect-ratio:1338/1764;transform:none;overflow:hidden;padding:10.2% 10.1% 29.2% 9.9%}
+  .polaroid{display:block;position:absolute;left:-27.3%;top:-3.1%;width:144.4%;max-width:none;height:auto}
+  .reel,.frame.three{display:none}
+  .frame.one,.frame.two{position:relative;left:auto;top:auto;width:100%;height:auto;padding:0}
+  .frame.two{display:block;font-size:13.2cqw;line-height:.82}
+  .frame.one{margin-top:8cqw;max-width:78cqw;font-size:5.6cqw}
+  .start{display:inline-flex;position:relative;margin-top:13cqw;width:52cqw;min-height:max(44px,15.8cqw);padding:0 .5rem;font-size:max(1rem,5cqw);font-weight:400}
 }
 .size{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center}
 .size label{display:flex;align-items:center;gap:.4rem;margin:0}
