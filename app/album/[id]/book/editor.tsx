@@ -119,9 +119,21 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
     change({ ...layout, pages }); show(to);
   };
   const onPage = new Set(layout.pages.flatMap((p: any) => p.elements.map((e: any) => e.photo ?? e.comment)));
-  // Only comments on the photos of this page, and not already placed somewhere.
+  // Comments on this page's photos that aren't on this page. One placed elsewhere (a photo's comment stays
+  // behind when the photo is added here) moves over, unless it is locked there.
   const here = new Set(page.elements.map((e: any) => e.photo).filter(Boolean));
-  const spare = photos.filter(p => here.has(p.id)).flatMap(p => p.captions).filter((c: any) => !onPage.has(c.id));
+  const placed = new Map<string, { page: number; locked?: boolean }>(layout.pages.flatMap((p: any, i: number) =>
+    p.elements.filter((e: any) => e.comment).map((e: any) => [e.comment, { page: i, locked: e.locked }])));
+  const spare = photos.filter(p => here.has(p.id)).flatMap(p => p.captions)
+    .filter((c: any) => placed.get(c.id)?.page !== n && !placed.get(c.id)?.locked);
+  const addComment = (c: any) => {
+    const id = newId(), box = { x: layout.margin, y: size.h - 1.5, w: size.w - 2 * layout.margin, h: 0.6 };
+    change({ ...layout, pages: layout.pages.map((p: any, i: number) => {
+      const rest = p.elements.filter((e: any) => e.comment !== c.id);
+      return i === n ? { ...p, elements: [...rest, { id, type: "comment", comment: c.id, name: c.name, text: c.text, ...box }] } : { ...p, elements: rest };
+    }) });
+    setPicked(id);
+  };
   const all = spreads(layout.pages.length); // the strip below still shows facing pages together
 
   // The page being edited, with a handle over each object.
@@ -169,9 +181,8 @@ export default function Editor({ layout, photos, mine, missing, src, change, und
       <button className="ghost" onClick={() => add({ type: "text", text: "Your text", x: (size.w - 4) / 2, y: size.h * 0.47, w: 4, h: 0.5, fit: true })}>Add text</button>
       {page.day && !page.elements.some((e: any) => e.type === "date" && !e.of) &&
         <button className="ghost" onClick={() => add({ type: "date", text: dayLabel(page.day), x: layout.margin, y: layout.margin, w: size.w - 2 * layout.margin, h: 0.25, fontSize: 11 })}>Add date</button>}
-      <select aria-label="Add a comment" value="" disabled={!spare.length} onChange={e => { const c: any = spare.find((s: any) => s.id === e.target.value);
-        add({ type: "comment", comment: c.id, name: c.name, text: c.text, x: layout.margin, y: size.h - 1.5, w: size.w - 2 * layout.margin, h: 0.6 }); }}>
-        <option value="">{spare.length ? "Add a comment…" : "No comments to add to this page"}</option>{spare.map((c: any) => <option key={c.id} value={c.id}>{c.name}: {c.text.slice(0, 40)}</option>)}</select>
+      <select aria-label="Add a comment" value="" disabled={!spare.length} onChange={e => addComment(spare.find((c: any) => c.id === e.target.value))}>
+        <option value="">{spare.length ? "Add a comment…" : "No comments to add to this page"}</option>{spare.map((c: any) => <option key={c.id} value={c.id}>{c.name}: {c.text.slice(0, 40)}{placed.has(c.id) ? ` (move from page ${placed.get(c.id)!.page + 1})` : ""}</option>)}</select>
       <label className="check"><input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} /> Margin guides</label>
     </div>
 
