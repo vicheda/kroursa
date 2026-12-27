@@ -53,6 +53,13 @@ async function handle(req: Request) {
       console.error("album_feed:", error.message);
       return fail("Couldn’t load the album. The server log has details.", 502);
     }
+    // The feed has no dates; members may read them from the table, for sorting.
+    if (data.member) {
+      const { data: dates, error: problem } = await db.from("photos").select("id,taken_at,created_at").eq("album_id", body.album);
+      if (problem) console.error("photo dates:", problem.message); // the album still loads, in its usual order
+      const byId = new Map(dates?.map(d => [d.id, d]));
+      for (const p of data.photos) Object.assign(p, byId.get(p.id));
+    }
     for (const p of data.photos) if (p.thumb) p.thumb = await viewUrl(r2, Bucket, p.thumb);
     return Response.json(data);
   }

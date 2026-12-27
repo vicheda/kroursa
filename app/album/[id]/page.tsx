@@ -6,6 +6,7 @@ import { callApi } from "../../../lib/api";
 import { OUTDATED_DB } from "../../../lib/config.js";
 import { ACCEPT } from "../../../lib/files.js";
 import { appendPhotos, normalize, removePhoto } from "../../../lib/pages.js";
+import { SORTS, sortPhotos } from "../../../lib/sort.js";
 import { rememberAlbum } from "../../../lib/recent";
 import { Empty, Lightbox, Loading, Next, Steps } from "../../ui";
 import SignIn from "../../signin";
@@ -31,6 +32,7 @@ export default function Album() {
   const [feed, setFeed] = useState<any>(), [user, setUser] = useState<boolean | null>(null), [name, setName] = useState<string | null>(null);
   const [msg, setMsg] = useState(""), [fatal, setFatal] = useState(""), [open, setOpen] = useState<string | null>(null), [over, setOver] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null), [adding, setAdding] = useState("");
+  const [order, setOrder] = useState(SORTS[0][0]);
   const picker = useRef<HTMLInputElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const token = () => new URLSearchParams(location.search).get("invite") ?? "";
   const api = useCallback((action: string, body: object = {}) => callApi({ action, album: id, token: token(), ...body }), [id]);
@@ -162,7 +164,11 @@ export default function Album() {
     {!photos.length && !uploads.items.length && <Empty title="No photos yet">
       <p>{feed.member ? "Add a few favourites. You can always add more later." : "Once you join, you can add the first ones."}</p></Empty>}
 
-    <div className="gallery">{photos.map((p: any) => {
+    {feed.member && photos.length > 1 && <label className="sort">Sort by
+      <select value={order} onChange={e => setOrder(e.target.value)}>{SORTS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>}
+
+    {/* The feed already arrives oldest taken first. */}
+    <div className="gallery">{(order === SORTS[0][0] ? photos : sortPhotos(photos, order)).map((p: any) => {
       const local = uploads.previews.get(p.id);
       return <figure key={p.id} className="print">
         <div className="shot">

@@ -35,7 +35,6 @@ label{display:block;font-weight:600;margin:.5rem 0}
 
 .card,.empty{background:var(--paper);border:2px solid var(--ink);padding:1.25rem;max-width:30rem;margin:1.25rem auto}
 .empty{text-align:center;max-width:34rem}
-.or{text-align:center;color:var(--soft);font-size:.9rem}
 .banner,.warn{background:#fdeee3;border-left:4px solid var(--orange);padding:.6rem .9rem}
 .success{font-family:var(--display);font-size:1.3rem;text-align:center}
 .pulse{width:3rem;height:3.6rem;margin:auto;border-radius:3px 8px 8px 3px;background:var(--accent);opacity:.5;animation:pulse 1.4s ease-in-out infinite}
@@ -241,3 +240,5 @@ details[open] summary::before{content:"▾"}
 /* Over the page without taking clicks, so the links above stay usable while it loads. */
 .empty.screen{position:fixed;inset:0;max-width:none;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:none;border:0;pointer-events:none}
 .screen .pulse{margin:0}
+.sort{display:flex;gap:.5rem;align-items:center;justify-content:flex-end}
+.sort select{width:auto;max-width:100%}
