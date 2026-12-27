@@ -53,12 +53,15 @@ async function handle(req: Request) {
       console.error("album_feed:", error.message);
       return fail("Couldn’t load the album. The server log has details.", 502);
     }
-    // The feed has no dates; members may read them from the table, for sorting.
+    // The feed has no dates or uploaders; members may read them from the table, for sorting and filtering.
     if (data.member) {
-      const { data: dates, error: problem } = await db.from("photos").select("id,taken_at,created_at").eq("album_id", body.album);
-      if (problem) console.error("photo dates:", problem.message); // the album still loads, in its usual order
+      const { data: dates, error: problem } = await db.from("photos").select("id,taken_at,created_at,uploader").eq("album_id", body.album);
+      if (problem) console.error("photo details:", problem.message); // the album still loads, in its usual order
       const byId = new Map(dates?.map(d => [d.id, d]));
       for (const p of data.photos) Object.assign(p, byId.get(p.id));
+      const { data: members, error: unnamed } = await db.rpc("album_members", { p_album: body.album });
+      if (unnamed) console.error("album_members (has supabase/009_member_names.sql been run?):", unnamed.message);
+      data.members = members ?? [];
     }
     for (const p of data.photos) if (p.thumb) p.thumb = await viewUrl(r2, Bucket, p.thumb);
     return Response.json(data);

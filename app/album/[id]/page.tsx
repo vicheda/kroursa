@@ -32,7 +32,7 @@ export default function Album() {
   const [feed, setFeed] = useState<any>(), [user, setUser] = useState<boolean | null>(null), [name, setName] = useState<string | null>(null);
   const [msg, setMsg] = useState(""), [fatal, setFatal] = useState(""), [open, setOpen] = useState<string | null>(null), [over, setOver] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null), [adding, setAdding] = useState("");
-  const [order, setOrder] = useState(SORTS[0][0]);
+  const [order, setOrder] = useState(SORTS[0][0]), [by, setBy] = useState("");
   const picker = useRef<HTMLInputElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const token = () => new URLSearchParams(location.search).get("invite") ?? "";
   const api = useCallback((action: string, body: object = {}) => callApi({ action, album: id, token: token(), ...body }), [id]);
@@ -108,6 +108,9 @@ export default function Album() {
   const queued = new Set(uploads.items.map(i => i.photo));
   const photos = feed.photos.filter((p: any) => !(p.state === "uploading" && queued.has(p.id)));
   const ready = feed.photos.filter((p: any) => p.state === "ready");
+  const people: { id: string; name: string; you: boolean }[] = feed.members ?? [];
+  const names = new Map(people.map(m => [m.id, m.you ? `${m.name} (you)` : m.name]));
+  const shown = by ? photos.filter((p: any) => p.uploader === by) : photos;
   const choose = () => picker.current!.click();
   const invite = () => navigator.clipboard.writeText(`${location.origin}/album/${id}?invite=${feed.invite}`)
     .then(() => setMsg("Invite link copied. Send it to your friends."), () => setMsg(`Copy this link: ${location.origin}/album/${id}?invite=${feed.invite}`));
@@ -164,11 +167,17 @@ export default function Album() {
     {!photos.length && !uploads.items.length && <Empty title="No photos yet">
       <p>{feed.member ? "Add a few favourites. You can always add more later." : "Once you join, you can add the first ones."}</p></Empty>}
 
-    {feed.member && photos.length > 1 && <label className="sort">Sort by
-      <select value={order} onChange={e => setOrder(e.target.value)}>{SORTS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>}
+    {feed.member && photos.length > 0 && <div className="sort">
+      {people.length > 0 && <label>Filter by
+        <select value={by} onChange={e => setBy(e.target.value)}><option value="">Everyone ({photos.length})</option>
+          {people.map(m => <option key={m.id} value={m.id}>{names.get(m.id)} ({photos.filter((p: any) => p.uploader === m.id).length})</option>)}</select></label>}
+      <label>Sort by
+        <select value={order} onChange={e => setOrder(e.target.value)}>{SORTS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+    </div>}
+    {by && !shown.length && <p className="hint center">No photos from {names.get(by)} yet.</p>}
 
     {/* The feed already arrives oldest taken first. */}
-    <div className="gallery">{(order === SORTS[0][0] ? photos : sortPhotos(photos, order)).map((p: any) => {
+    <div className="gallery">{(order === SORTS[0][0] ? shown : sortPhotos(shown, order)).map((p: any) => {
       const local = uploads.previews.get(p.id);
       return <figure key={p.id} className="print">
         <div className="shot">
@@ -184,6 +193,7 @@ export default function Album() {
         {(p.mine || feed.owner) && (p.state === "failed" || (p.state === "processing" && (p.problem || p.waited > 120))) &&
           <button onClick={() => run(db.rpc("retry_photo", { p_photo: p.id }))}>Retry</button>}
         <figcaption>
+          {names.has(p.uploader) && <p className="hint">Filter by {names.get(p.uploader)}</p>}
           {p.comments.map((c: any) => editing?.id === c.id
             ? <form className="comment edit" key={c.id} onSubmit={async e => {
                 e.preventDefault();

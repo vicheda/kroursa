@@ -217,6 +217,14 @@ set test.uid='00000000-0000-0000-0000-000000000002';
 delete from comments where id=:'fc';
 select check_that(not album_feed(:'b','')::text like '%edited on the album%','author can delete');
 
+-- Who is in the album: members only
+set test.uid='00000000-0000-0000-0000-000000000002';
+select check_that(album_members(:'b')::text like '%"you": true%','member sees who is in the album');
+set test.uid='00000000-0000-0000-0000-000000000009';
+select denied(format('select album_members(%L)',:'b'));
+set test.uid='';
+select denied(format('select album_members(%L)',:'b'));
+
 -- Renaming and deleting: organizer only
 set test.uid='00000000-0000-0000-0000-000000000002';
 select denied(format('select rename_album(%L,%L)',:'b','taken over'));
